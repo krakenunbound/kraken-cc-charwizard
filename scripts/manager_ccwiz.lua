@@ -1581,8 +1581,14 @@ NOT_FOR_SALE = { treasure = true, magic = true };
 -- and magic items.
 -- When two books sell the same item (the Adventurer's Backpack repeats PHB
 -- gear, sometimes with other figures), the Player's Handbook copy is the one sold.
-local CORE_BOOK = "@C&C Player's Handbook";
-local function isCore(node) return DB.getPath(node):sub(-#CORE_BOOK) == CORE_BOOK; end
+-- The wizard's prepared copies keep their source path in "officialpath"; the
+-- official book is "Castles and Crusades Players Handbook 8th Printing".
+local function isCore(node)
+	local sPath = DB.getValue(node, "officialpath", "");
+	if sPath == "" then sPath = DB.getPath(node); end
+	local sModule = (sPath:match("@(.*)$") or ""):lower():gsub("'", "");
+	return sModule:find("players handbook", 1, true) ~= nil;
+end
 
 function getShopItems(sCategory, sSearch)
 	local t = {};
@@ -2179,9 +2185,20 @@ function buildFromSpec(tSpec)
 		-- An item with a plain price (another book's "Club" may have none),
 		-- the Player's Handbook's first, as in the shop (its load fields:
 		-- the Backpack prints no worn mark on armor or packs).
+		-- The shop's own copies (ccwizardofficial.items): the official books
+		-- keep the price in "value", and only the copies carry it as "cost".
 		local function priced(node) return parseCost(DB.getValue(node, "cost", "")) ~= nil; end
-		local nodeItem = findRecord("item", v[1], function(node) return priced(node) and isCore(node); end)
-			or findRecord("item", v[1], priced);
+		local function findItem(fnAccept)
+			local sWant, nodeFound = plainName(v[1]), nil;
+			forEachOfficial("items", function(node)
+				if not nodeFound and plainName(DB.getValue(node, "name", "")) == sWant and fnAccept(node) then
+					nodeFound = node;
+				end
+			end);
+			return nodeFound;
+		end
+		local nodeItem = findItem(function(node) return priced(node) and isCore(node); end)
+			or findItem(priced);
 		if not nodeItem then
 			problem("item not found: " .. tostring(v[1]));
 		else

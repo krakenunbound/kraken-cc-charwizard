@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0-beta3 (2026-12-09)
+
+- **Fix:** building a character from a spec (`CCWizard.buildFromSpec`, used by the Kraken Agent Bridge and other scripts) could not find any gear on the official ruleset and reported "item not found" for every item. The official books keep an item's price in its `value` field; the spec builder now buys from the same priced copies the Equipment page's shop uses.
+- **Fix:** where two books sell an item with the same name, the Players Handbook's copy is now the one offered, as intended. The check looked for an older book name and never matched "Castles and Crusades Players Handbook 8th Printing".
+
 ## 1.0-beta2 (2026-10-19)
 
 Reported on Discord: the Adventurer's Backpack was loaded and its gear and spells showed up, but none of its classes could be chosen.
